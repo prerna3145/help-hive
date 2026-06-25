@@ -1,0 +1,23 @@
+from datasets import load_dataset
+from sentence_transformers import SentenceTransformer, InputExample, losses
+from torch.utils.data import DataLoader
+
+dataset = load_dataset("json", data_files="matching_data.json")["train"]
+
+bert_model = SentenceTransformer("sentence-transformers/all-mpnet-base-v2")
+
+train_examples = [
+    InputExample(texts=[row["seeker_request"], row["provider_skills"]], label=float(row["label"]))
+    for row in dataset
+]
+
+train_dataloader = DataLoader(train_examples, shuffle=True, batch_size=8)
+train_loss = losses.CosineSimilarityLoss(model=bert_model)
+
+bert_model.fit(
+    train_objectives=[(train_dataloader, train_loss)],
+    epochs=3,
+    warmup_steps=100
+)
+
+bert_model.save("bert_matching_model")
